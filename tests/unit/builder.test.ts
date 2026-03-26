@@ -1,4 +1,5 @@
 import { test, expect, describe } from "bun:test";
+
 import { FFmpegBuilder } from "../../src/builder";
 
 describe("FFmpegBuilder.toArgs()", () => {
@@ -177,7 +178,16 @@ describe("FFmpegBuilder.toArgs()", () => {
       .output("/output/video.mp4")
       .toArgs();
 
-    expect(args).toEqual(["-y", "-hwaccel", "vaapi", "-i", "/media/video.mkv", "-c:v", "h264_vaapi", "/output/video.mp4"]);
+    expect(args).toEqual([
+      "-y",
+      "-hwaccel",
+      "vaapi",
+      "-i",
+      "/media/video.mkv",
+      "-c:v",
+      "h264_vaapi",
+      "/output/video.mp4",
+    ]);
   });
 
   test("vaapiDevice emits -vaapi_device flag", () => {
@@ -211,7 +221,16 @@ describe("FFmpegBuilder.toArgs()", () => {
       .output("/output/video.mp4")
       .toArgs();
 
-    expect(args).toEqual(["-y", "-i", "/media/video.mkv", "-vf", "scale=1280:720", "-c:v", "libx264", "/output/video.mp4"]);
+    expect(args).toEqual([
+      "-y",
+      "-i",
+      "/media/video.mkv",
+      "-vf",
+      "scale=1280:720",
+      "-c:v",
+      "libx264",
+      "/output/video.mp4",
+    ]);
   });
 
   test("multiple filters joined with comma", () => {
@@ -272,13 +291,51 @@ describe("FFmpegBuilder.toArgs()", () => {
       .output("/output/video.mp4")
       .toArgs();
 
-    expect(args).toEqual(["-y", "-i", "/media/video.mkv", "-c:v", "libx264", "-b:v", "5M", "/output/video.mp4"]);
+    expect(args).toEqual([
+      "-y",
+      "-i",
+      "/media/video.mkv",
+      "-c:v",
+      "libx264",
+      "-b:v",
+      "5M",
+      "/output/video.mp4",
+    ]);
   });
 
   test("no output omits output path", () => {
-    const args = new FFmpegBuilder({ overwrite: true }).input("/media/video.mkv").codec("v", "copy").toArgs();
+    const args = new FFmpegBuilder({ overwrite: true })
+      .input("/media/video.mkv")
+      .codec("v", "copy")
+      .toArgs();
 
     expect(args).toEqual(["-y", "-i", "/media/video.mkv", "-c:v", "copy"]);
+  });
+
+  test("HLS segment with copyts: seek → input → copyts → to → codec → format", () => {
+    const args = new FFmpegBuilder({ overwrite: true })
+      .seek(30)
+      .input("/tracks/video.mkv")
+      .raw("-copyts")
+      .to(36)
+      .codec("v", "copy")
+      .format("mpegts")
+      .toArgs();
+
+    expect(args).toEqual([
+      "-y",
+      "-ss",
+      "30",
+      "-i",
+      "/tracks/video.mkv",
+      "-copyts",
+      "-to",
+      "36",
+      "-c:v",
+      "copy",
+      "-f",
+      "mpegts",
+    ]);
   });
 
   test("input-specific pre-options reset after input()", () => {
@@ -308,19 +365,29 @@ describe("FFmpegBuilder.toArgs()", () => {
 describe("FFmpegBuilder binary resolution", () => {
   test("run() throws when ffmpeg not found", async () => {
     await expect(
-      new FFmpegBuilder({ ffmpegPath: "__nonexistent_ffmpeg__" }).input("/media/video.mkv").codec("v", "copy").output("/output/video.mp4").run(),
+      new FFmpegBuilder({ ffmpegPath: "__nonexistent_ffmpeg__" })
+        .input("/media/video.mkv")
+        .codec("v", "copy")
+        .output("/output/video.mp4")
+        .run(),
     ).rejects.toThrow("ffmpeg not found: __nonexistent_ffmpeg__");
   });
 
   test("pipe() throws when ffmpeg not found", () => {
     expect(() =>
-      new FFmpegBuilder({ ffmpegPath: "__nonexistent_ffmpeg__" }).input("/media/video.mkv").codec("v", "copy").format("mpegts").pipe(),
+      new FFmpegBuilder({ ffmpegPath: "__nonexistent_ffmpeg__" })
+        .input("/media/video.mkv")
+        .codec("v", "copy")
+        .format("mpegts")
+        .pipe(),
     ).toThrow("ffmpeg not found: __nonexistent_ffmpeg__");
   });
 
   test("probe() throws when ffprobe not found", async () => {
     await expect(
-      new FFmpegBuilder({ ffprobePath: "__nonexistent_ffprobe__" }).input("/media/video.mkv").probe(),
+      new FFmpegBuilder({ ffprobePath: "__nonexistent_ffprobe__" })
+        .input("/media/video.mkv")
+        .probe(),
     ).rejects.toThrow("ffprobe not found: __nonexistent_ffprobe__");
   });
 

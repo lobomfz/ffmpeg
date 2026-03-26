@@ -53,8 +53,12 @@ describe("FFmpegBuilder.run()", () => {
   });
 
   test("throws FFmpegError on invalid input", async () => {
-    await expect(
-      () => new FFmpegBuilder({ overwrite: true }).input("/nonexistent/file.mkv").codec("v", "copy").output(OUTPUT_FILE).run(),
+    await expect(() =>
+      new FFmpegBuilder({ overwrite: true })
+        .input("/nonexistent/file.mkv")
+        .codec("v", "copy")
+        .output(OUTPUT_FILE)
+        .run(),
     ).toThrow();
   });
 });

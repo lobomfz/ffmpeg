@@ -1,5 +1,5 @@
-import type { ProbeResult, Stream, Format, Disposition } from "./types.js";
 import { FFmpegError } from "./error.js";
+import type { ProbeResult, Stream, Format, Disposition } from "./types.js";
 
 function resolveFfprobe(path: string) {
   const resolved = Bun.which(path);
@@ -207,6 +207,40 @@ function normalizeStream(raw: RawStream): Stream {
         codec_type: "subtitle",
       };
   }
+}
+
+export async function probeKeyframes(ffprobePath: string, input: string) {
+  const resolved = resolveFfprobe(ffprobePath);
+  const args = [
+    "-v",
+    "quiet",
+    "-select_streams",
+    "v:0",
+    "-show_entries",
+    "packet=pts_time,flags",
+    "-of",
+    "csv=p=0",
+    input,
+  ];
+  const proc = Bun.spawn([resolved, ...args], {
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+
+  const [stdout, stderr, exitCode] = await Promise.all([
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+    proc.exited,
+  ]);
+
+  if (exitCode !== 0) {
+    throw new FFmpegError(exitCode, stderr, [resolved, ...args]);
+  }
+
+  return stdout
+    .split("\n")
+    .filter((line) => line.includes(",K"))
+    .map((line) => parseFloat(line));
 }
 
 export async function probeMedia(ffprobePath: string, input: string) {
