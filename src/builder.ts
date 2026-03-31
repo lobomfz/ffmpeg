@@ -148,8 +148,19 @@ export class FFmpegBuilder {
       args.push(...input.preOptions, "-i", input.path);
     }
 
-    if (this.state.filters.length > 0) {
-      args.push("-vf", this.state.filters.join(","));
+    const filters = [...this.state.filters];
+
+    if (this.state.hwaccel === "vaapi") {
+      const codecIdx = this.state.outputOptions.lastIndexOf("-c:v");
+      const videoCodec = codecIdx >= 0 ? this.state.outputOptions[codecIdx + 1] : null;
+
+      if (videoCodec?.endsWith("_vaapi") && !filters.some((f) => f.includes("hwupload"))) {
+        filters.unshift("format=nv12,hwupload");
+      }
+    }
+
+    if (filters.length > 0) {
+      args.push("-vf", filters.join(","));
     }
 
     args.push(...this.state.outputOptions);

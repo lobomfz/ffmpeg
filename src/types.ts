@@ -4,7 +4,7 @@ export type FFmpegBuilderOptions = {
   ffprobePath?: string;
 };
 
-export type HwaccelType = "vaapi" | "none";
+export type HwaccelType = "vaapi" | "auto" | "none";
 
 export type InputEntry = {
   path: string;
